@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LiveVA Cosmetics Studio — Live Name &amp; Shadow Preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,500;0,700;0,800;1,500;1,700&family=Rajdhani:wght@500;600;700&family=VT323&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --bg-deep: #070b14;
+            --bg-card: #0e1626;
+            --bg-surface: #152036;
+            --bg-input: #090f1c;
+            --border: #233554;
+            --accent: #38bdf8;
+            --accent-hot: #00e5ff;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: radial-gradient(circle at 18% 0%, #102240 0%, var(--bg-deep) 55%), var(--bg-deep);
+            color: var(--text);
+            font-family: 'Rajdhani', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            padding: 22px 16px 48px;
+        }
+
+        .container { max-width: 1240px; margin: 0 auto; }
+
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 20px;
+            padding: 15px 22px;
+            background: rgba(14, 22, 38, 0.9);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 24px rgba(0, 229, 255, 0.07);
+            backdrop-filter: blur(10px);
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; }
+
+        .brand-logo {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: linear-gradient(135deg, #00e5ff, #3b82f6);
+            display: grid; place-items: center;
+            font-weight: 800; color: #05101c; font-size: 19px;
+            box-shadow: 0 0 18px rgba(0, 229, 255, 0.45);
+        }
+
+        .brand h1 { font-size: 23px; font-weight: 700; letter-spacing: 0.5px; }
+        .brand h1 span { color: var(--accent-hot); }
+        .brand-sub { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+        .topbar-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+
+        .btn {
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            transition: background 0.15s, border-color 0.15s, transform 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover { border-color: var(--accent-hot); background: #1b2b48; transform: translateY(-1px); }
+        .btn-primary {
+            background: linear-gradient(135deg, #00e5ff, #2563eb);
+            color: #04101d; border-color: transparent;
+            box-shadow: 0 4px 16px rgba(0, 229, 255, 0.32);
+        }
+        .btn-primary:hover { background: linear-gradient(135deg, #33ecff, #3b82f6); color: #04101d; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 435px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+        .preview-column {
+            position: sticky;
+            top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        @media (max-width: 980px) { .preview-column { position: static; } }
+
+        .card {
+            background: rgba(14, 22, 38, 0.93);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px 20px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            padding-bottom: 9px;
+            border-bottom: 1px solid rgba(35, 53, 84, 0.75);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--accent-hot);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Minecraft Preview Stage */
+        .mc-stage {
+            background:
+                radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.14), transparent 65%),
+                linear-gradient(180deg, #0b1322 0%, #070c16 100%);
+            border: 1px solid #243b5e;
+            border-radius: 14px;
+            padding: 20px 14px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            overflow: hidden;
+        }
+
+        .mc-font {
+            font-family: 'JetBrains Mono', Consolas, monospace;
+            font-size: 15.5px;
+            line-height: 1.35;
+            letter-spacing: 0.2px;
+            font-synthesis: none;
+        }
+        .mc-font.pixel-mode {
+            font-family: 'VT323', 'JetBrains Mono', monospace;
+            font-size: 23px;
+            letter-spacing: 0.6px;
+        }
+
+        .nametag-plate {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 12px;
+            border-radius: 4px;
+            min-height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            max-width: 100%;
+            overflow-x: auto;
+            white-space: pre;
+        }
+
+        .doll-stage {
+            height: 164px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .halo-ring {
+            width: 56px; height: 15px; border-radius: 50%;
+            border: 3px solid #00e5ff;
+            box-shadow: 0 0 14px #00e5ff, inset 0 0 8px #00e5ff;
+            margin-bottom: 4px;
+            animation: haloFloat 2.2s ease-in-out infinite;
+        }
+        @keyframes haloFloat {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-4px) scale(1.04); }
+        }
+
+        .doll-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+        }
+
+        .wings-svg {
+            position: absolute;
+            width: 150px; height: 92px;
+            pointer-events: none;
+            opacity: 0.85;
+            filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.45));
+            z-index: 0;
+        }
+
+        .skin-img {
+            height: 120px; width: auto;
+            image-rendering: pixelated;
+            position: relative; z-index: 1;
+            filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+        }
+
+        .mc-box-label {
+            font-size: 12px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.8px; color: var(--muted); margin-bottom: 5px;
+            display: flex; justify-content: space-between;
+        }
+
+        .mc-tablist {
+            background: rgba(0, 0, 0, 0.68);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            padding: 7px 11px;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 8px; overflow-x: auto;
+        }
+        .mc-tab-left { display: flex; align-items: center; gap: 8px; white-space: pre; }
+        .mc-face { width: 18px; height: 18px; border-radius: 2px; image-rendering: pixelated; flex-shrink: 0; }
+
+        .ping-bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 12px; flex-shrink: 0; }
+        .ping-bars span { width: 2.5px; background: #4ade80; display: block; }
+        .ping-bars span:nth-child(1) { height: 3px; }
+        .ping-bars span:nth-child(2) { height: 5px; }
+        .ping-bars span:nth-child(3) { height: 8px; }
+        .ping-bars span:nth-child(4) { height: 10px; }
+        .ping-bars span:nth-child(5) { height: 12px; }
+
+        .mc-chatbox {
+            background: rgba(0, 0, 0, 0.62);
+            border-left: 3px solid var(--accent-hot);
+            border-radius: 4px;
+            padding: 9px 12px;
+            display: flex; flex-direction: column; gap: 5px;
+            overflow-x: auto; white-space: pre;
+        }
+
+        /* Controls */
+        .controls-column { display: flex; flex-direction: column; gap: 18px; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field label {
+            font-size: 13.5px; font-weight: 700; color: #cbd5e1;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .field label small { color: var(--muted); font-weight: 600; font-size: 12px; }
+
+        input[type="text"], select {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            padding: 8px 11px;
+            border-radius: 9px;
+            outline: none;
+            transition: border-color 0.15s;
+            width: 100%;
+        }
+        input[type="text"]:focus, select:focus {
+            border-color: var(--accent-hot);
+            box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.15);
+        }
+
+        .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .chip {
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            font-family: inherit;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: #dbeafe;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.14s, border-color 0.14s;
+        }
+        .chip:hover { border-color: var(--accent); background: #132038; }
+        .chip.active {
+            border-color: var(--accent-hot);
+            background: rgba(0, 229, 255, 0.17);
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.22);
+        }
+
+        .dot {
+            width: 11px; height: 11px; border-radius: 50%;
+            display: inline-block;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .toggle-row { display: flex; flex-wrap: wrap; gap: 9px; }
+
+        .pill-toggle {
+            cursor: pointer;
+            user-select: none;
+            padding: 6px 13px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+        .pill-toggle.on {
+            background: rgba(0, 229, 255, 0.16);
+            border-color: var(--accent-hot);
+            color: #ffffff;
+        }
+
+        /* =========================================================
+           NOAMM-STYLE BUILT-IN MULTI-STOP GRADIENT & SLIDER STUDIO
+           ========================================================= */
+        .studio-picker {
+            margin-top: 12px;
+            background: #080e1a;
+            border: 1px solid #203252;
+            border-radius: 13px;
+            padding: 13px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .grad-bar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .grad-bar-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+
+        .grad-bar-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Live Gradient Preview Strip + Draggable Multi-Color Stop Handles */
+        .grad-preview-wrap {
+            position: relative;
+            padding: 8px 0 10px;
+        }
+
+        .grad-preview-track {
+            height: 24px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            position: relative;
+            cursor: crosshair;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+            touch-action: none;
+            user-select: none;
+        }
+
+        .grad-preview-hint {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.82);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+            pointer-events: none;
+        }
+
+        .grad-handle {
+            position: absolute;
+            top: 50%;
+            width: 18px;
+            height: 28px;
+            transform: translate(-50%, -50%);
+            border-radius: 6px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.6);
+            cursor: ew-resize;
+            touch-action: none;
+            user-select: none;
+            z-index: 2;
+            transition: transform 0.08s ease, box-shadow 0.12s ease;
+        }
+
+        .grad-handle:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            z-index: 4;
+        }
+
+        .grad-handle.selected {
+            border-color: var(--accent-hot);
+            box-shadow: 0 0 0 2px #05101c, 0 0 14px var(--accent-hot), 0 3px 10px rgba(0, 0, 0, 0.9);
+            transform: translate(-50%, -50%) scale(1.14);
+            z-index: 5;
+        }
+
+        .grad-handle-pct {
+            position: absolute;
+            bottom: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            color: #cbd5e1;
+            white-space: nowrap;
+            pointer-events: none;
+            text-shadow: 0 1px 2px #000;
+        }
+
+        .grad-handle.selected .grad-handle-pct {
+            color: var(--accent-hot);
+        }
+
+        .stops-nodes {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stop-pill {
+            cursor: pointer;
+            user-select: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 10px 5px 7px;
+            border-radius: 9px;
+            background: #111b2e;
+            border: 1.5px solid #283d63;
+            transition: all 0.14s ease;
+        }
+
+        .stop-pill:hover {
+            border-color: #5685c9;
+            background: #16233b;
+        }
+
+        .stop-pill.selected {
+            border-color: var(--accent-hot);
+            background: rgba(0, 229, 255, 0.14);
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.26);
+        }
+
+        .stop-swatch {
+            width: 17px;
+            height: 17px;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            flex-shrink: 0;
+        }
+
+        .stop-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            color: #f1f5f9;
+        }
+
+        .stop-x {
+            cursor: pointer;
+            border: none;
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            width: 17px;
+            height: 17px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 1;
+            display: grid;
+            place-items: center;
+        }
+        .stop-x:hover { background: rgba(239, 68, 68, 0.48); color: #fff; }
+
+        /* Built-in Smooth HSV 2D Box + Sliders (Never closes while dragging!) */
+        .hsv-workbench {
+            display: grid;
+            grid-template-columns: 165px 1fr;
+            gap: 14px;
+            align-items: stretch;
+            padding-top: 4px;
+        }
+
+        @media (max-width: 560px) {
+            .hsv-workbench { grid-template-columns: 1fr; }
+        }
+
+        .sv-box {
+            position: relative;
+            width: 100%;
+            height: 126px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            cursor: crosshair;
+            touch-action: none;
+            user-select: none;
+            overflow: hidden;
+            background: #ff0000;
+        }
+
+        .sv-white {
+            position: absolute; inset: 0;
+            background: linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0));
+            pointer-events: none;
+        }
+
+        .sv-black {
+            position: absolute; inset: 0;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000000);
+            pointer-events: none;
+        }
+
+        .sv-cursor {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 0 1.5px #000000, 0 2px 6px rgba(0, 0, 0, 0.7);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .sliders-stack {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 9px;
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .slider-lbl {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .hue-track, .val-track {
+            position: relative;
+            height: 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            cursor: ew-resize;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .hue-track {
+            background: linear-gradient(to right,
+                #ff0000 0%, #ffff00 17%, #00ff00 33%,
+                #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+        }
+
+        .track-thumb {
+            position: absolute;
+            top: 50%;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #09101d;
+            box-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .hex-edit-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .active-color-preview {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            flex-shrink: 0;
+        }
+
+        .disabled-overlay-msg {
+            font-size: 13px;
+            color: var(--muted);
+            padding: 8px 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        input[type="range"] { width: 100%; accent-color: var(--accent-hot); cursor: pointer; }
+
+        .cmd-list { display: flex; flex-direction: column; gap: 8px; }
+        .cmd-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            background: var(--bg-input); border: 1px solid var(--border);
+            padding: 8px 11px; border-radius: 9px;
+        }
+        .cmd-code {
+            font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+            color: #7dd3fc; overflow-x: auto; white-space: nowrap;
+        }
+        .copy-mini {
+            cursor: pointer; border: 1px solid #2b4268; background: var(--bg-surface);
+            color: #e2e8f0; font-family: inherit; font-weight: 700; font-size: 12px;
+            padding: 4px 10px; border-radius: 6px; flex-shrink: 0;
+        }
+        .copy-mini:hover { border-color: var(--accent-hot); color: #ffffff; }
+
+        .toast {
+            position: fixed; bottom: 22px; right: 22px;
+            background: #064e3b; border: 1px solid #10b981; color: #ecfdf5;
+            padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            opacity: 0; transform: translateY(10px); pointer-events: none;
+            transition: all 0.2s ease; z-index: 999;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-logo">VA</div>
+            <div>
+                <h1>Live<span>VA</span> Cosmetics Preview</h1>
+                <div class="brand-sub">Smooth Multi-Color Gradient Sliders, Custom Shadow Glow &amp; 3D Cosmetics Studio</div>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <button class="btn" id="btn-font-mode">Font: Pixel MC</button>
+            <button class="btn" id="btn-share">🔗 Copy Share Link</button>
+            <button class="btn" id="btn-reset">↺ Reset</button>
+            <button class="btn btn-primary" id="btn-copy-all">📋 Copy In-Game Commands</button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- LEFT STICKY LIVE PREVIEW -->
+        <aside class="preview-column">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">✨ Live In-Game Preview</div>
+                    <span style="font-size:12px; color:var(--muted); font-weight:600;">Real-Time 25 FPS</span>
+                </div>
+
+                <div class="mc-stage">
+                    <div class="nametag-plate mc-font pixel-mode" id="preview-nametag"></div>
+
+                    <div class="doll-stage">
+                        <div class="halo-ring" id="preview-halo" style="display:none;"></div>
+                        <div class="doll-wrap" id="preview-doll-wrap">
+                            <svg class="wings-svg" id="preview-wings" viewBox="0 0 200 110" style="display:none;">
+                                <path d="M95,55 C65,12 22,6 4,24 C20,36 25,52 14,68 C36,62 52,68 62,86 C74,72 86,68 95,64 Z" fill="rgba(168,85,247,0.34)" stroke="#c084fc" stroke-width="2.5"/>
+                                <path d="M105,55 C135,12 178,6 196,24 C180,36 175,52 186,68 C164,62 148,68 138,86 C126,72 114,68 105,64 Z" fill="rgba(168,85,247,0.34)" stroke="#c084fc" stroke-width="2.5"/>
+                            </svg>
+                            <img id="preview-skin" class="skin-img" alt="Skin" src="https://mc-heads.net/body/LiveBhai/128" />
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top:14px;">
+                    <div class="mc-box-label">
+                        <span>Tab List Preview</span>
+                        <span id="summary-tag" style="color:#7dd3fc;">Default</span>
+                    </div>
+                    <div class="mc-tablist mc-font pixel-mode">
+                        <div class="mc-tab-left">
+                            <img id="preview-face" class="mc-face" alt="" src="https://mc-heads.net/avatar/LiveBhai/32" />
+                            <span id="preview-tab"></span>
+                        </div>
+                        <div class="ping-bars"><span></span><span></span><span></span><span></span><span></span></div>
+                    </div>
+                </div>
+
+                <div style="margin-top:12px;">
+                    <div class="mc-box-label">
+                        <span>Hypixel Chat Preview</span>
+                        <span>1px MC Drop-Shadow</span>
+                    </div>
+                    <div class="mc-chatbox mc-font pixel-mode">
+                        <div id="preview-chat-party"></div>
+                        <div id="preview-chat-public"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">⌨️ In-Game Commands (`/va`)</div>
+                    <button class="copy-mini" id="btn-copy-json">Copy JSON</button>
+                </div>
+                <div class="cmd-list" id="cmd-list"></div>
+            </div>
+        </aside>
+
+        <!-- RIGHT CUSTOMIZATION CONTROLS -->
+        <main class="controls-column">
+            <!-- PLAYER & RANK -->
+            <section class="card">
+                <div class="card-header">
+                    <div class="card-title">👤 Player, Rank &amp; Text Style</div>
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label>Minecraft IGN <small id="cloud-fetch-status">Auto-loads from Cloud</small></label>
+                        <div style="display:flex; gap:7px; align-items:center;">
+                            <input type="text" id="inp-ign" value="LiveBhai" maxlength="16" placeholder="Enter IGN (e.g. LiveBhai)" />
+                            <button class="btn" id="btn-load-cloud" style="padding:7px 11px; font-size:13px; white-space:nowrap;" title="Fetch this player's synced cosmetics from Flask backend">☁ Load</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>Preview Hypixel Rank <small>For chat/tab test</small></label>
+                        <select id="sel-rank">
+                            <option value="mvp+" selected>[MVP+] (Aqua + Red +)</option>
+                            <option value="mvp++">[MVP++] (Gold)</option>
+                            <option value="vip+">[VIP+] (Green)</option>
+                            <option value="yt">[YOUTUBE] (Red/White)</option>
+                            <option value="none">No Rank (Default Gray)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Badge Prefix <small>Tab &amp; NameTag (&amp; codes)</small></label>
+                        <input type="text" id="inp-badge" value="" maxlength="24" placeholder="&b[LiveVA] or &6★ VIP" />
+                    </div>
+                    <div class="field">
+                        <label>Self-Only Alias <small>Only visible to you</small></label>
+                        <input type="text" id="inp-alias" value="" maxlength="48" placeholder="Optional (&b&lLive&6&lBhai)" />
+                    </div>
+                </div>
+
+                <div style="margin-top:11px;" class="preset-row">
+                    <button class="chip" data-badge="">Badge: Off</button>
+                    <button class="chip" data-badge="&b[LiveVA]">[LiveVA]</button>
+                    <button class="chip" data-badge="&6★ VIP">★ VIP</button>
+                    <button class="chip" data-badge="&d⚡ PRO">⚡ PRO</button>
+                    <button class="chip" data-badge="&c❤">❤ Heart</button>
+                </div>
+
+                <div style="margin-top:11px;" class="toggle-row">
+                    <div class="pill-toggle" id="tog-bold"><b>B</b> Bold Name</div>
+                    <div class="pill-toggle" id="tog-italic"><i>I</i> Italic Name</div>
+                    <div class="pill-toggle" id="tog-hiderank">🚫 Hide My Hypixel Rank</div>
+                </div>
+            </section>
+
+            <!-- NAME COLOR & MULTI-STOP SLIDER STUDIO -->
+            <section class="card">
+                <div class="card-header">
+                    <div class="card-title">🎨 Name Color &amp; Multi-Stop Gradient</div>
+                    <div class="pill-toggle" id="tog-name-anim">⚡ Animated Motion</div>
+                </div>
+
+                <div class="preset-row" id="name-presets"></div>
+                <div id="name-studio-mount"></div>
+
+                <div class="field" style="margin-top:10px;">
+                    <label>Name Color Spec <small>Supports #HEX@% stops (drag handles on bar above)</small></label>
+                    <input type="text" id="inp-name-color" value="anim:#00E5FF:#3B82F6" maxlength="64" />
+                </div>
+            </section>
+
+            <!-- SHADOW COLOR & MULTI-STOP SLIDER STUDIO -->
+            <section class="card" style="border-color: rgba(0, 229, 255, 0.48);">
+                <div class="card-header">
+                    <div class="card-title">🌑 Shadow Color &amp; Neon Drop-Glow</div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <button class="chip" id="btn-copy-fg-to-sh" title="Copy Name Gradient colors into Shadow">Copy Name Colors</button>
+                        <div class="pill-toggle" id="tog-shadow-anim">⚡ Animated Shadow</div>
+                    </div>
+                </div>
+
+                <div class="preset-row" id="shadow-presets"></div>
+                <div id="shadow-studio-mount"></div>
+
+                <div class="field" style="margin-top:10px;">
+                    <label>Shadow Color Spec <small>auto, none, #HEX@%, #HEX1@60:#HEX2@100, or anim:...</small></label>
+                    <input type="text" id="inp-shadow-color" value="#FF007F:#00E5FF" maxlength="64" />
+                </div>
+            </section>
+
+            <!-- 3D MODEL COSMETICS -->
+            <section class="card">
+                <div class="card-header">
+                    <div class="card-title">🪽 3D Halo, Wings &amp; Player Size</div>
+                </div>
+                <div class="toggle-row" style="margin-bottom:13px;">
+                    <div class="pill-toggle" id="tog-halo">😇 3D Floating Halo</div>
+                    <div class="pill-toggle" id="tog-wings">🐉 Dragon Wings</div>
+                    <div class="pill-toggle" id="tog-flip">🙃 Dinnerbone Flip</div>
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label>Player Body Scale <small id="lbl-scale">1.00x</small></label>
+                        <input type="range" id="rng-scale" min="0.30" max="2.20" step="0.05" value="1.00" />
+                    </div>
+                    <div class="field">
+                        <label>Dragon Wings Scale <small id="lbl-wings">1.00x</small></label>
+                        <input type="range" id="rng-wings" min="0.40" max="2.00" step="0.05" value="1.00" />
+                    </div>
+                </div>
+                <div class="field" style="margin-top:12px;">
+                    <label>3D Halo Hue Slider &amp; Hex <small id="lbl-halo-hex">#00E5FF</small></label>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <div class="active-color-preview" id="halo-swatch" style="background:#00E5FF; width:30px; height:30px;"></div>
+                        <div class="hue-track" id="halo-hue-track" style="flex:1;">
+                            <div class="track-thumb" id="halo-hue-thumb" style="left:52%;"></div>
+                        </div>
+                        <input type="text" id="inp-halo-hex" value="#00E5FF" maxlength="7" style="width:104px;" />
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+(() => {
+    const ANIM_BUCKET_MS = 40;
+    const ANIM_PERIOD_MS = 2200;
+    const ANIM_CHAR_STEP = 0.085;
+    const RAINBOW_STOPS = [0xFF5555, 0xFFAA00, 0xFFFF55, 0x55FF55, 0x55FFFF, 0xAA55FF];
+
+    const LEGACY_COLORS = {
+        '0': 0x000000, '1': 0x0000AA, '2': 0x00AA00, '3': 0x00AAAA,
+        '4': 0xAA0000, '5': 0xAA00AA, '6': 0xFFAA00, '7': 0xAAAAAA,
+        '8': 0x555555, '9': 0x5555FF, 'a': 0x55FF55, 'b': 0x55FFFF,
+        'c': 0xFF5555, 'd': 0xFF55FF, 'e': 0xFFFF55, 'f': 0xFFFFFF
+    };
+
+    const NAMED_SINGLE = {
+        cyan: 0x00E5FF, aqua: 0x00E5FF, blue: 0x00E5FF,
+        gold: 0xFFD700, red: 0xFF5252, emerald: 0x00E676, green: 0x00E676,
+        purple: 0xE040FB, pink: 0xFF4081, white: 0xFFFFFF,
+        yellow: 0xFFEB3B, magenta: 0xD94FA8, black: 0x000000,
+        dark: 0x111827, orange: 0xFF6D00
+    };
+
+    const NAME_PRESETS = [
+        { label: "Off (Rank)", val: "", dot: "#475569" },
+        { label: "Ocean", val: "#00E5FF:#3B82F6", dot: "linear-gradient(135deg,#00E5FF,#3B82F6)" },
+        { label: "Fire", val: "#FF5252:#FFAB00", dot: "linear-gradient(135deg,#FF5252,#FFAB00)" },
+        { label: "Neon", val: "#E040FB:#FF4081", dot: "linear-gradient(135deg,#E040FB,#FF4081)" },
+        { label: "Gold", val: "#FFD700:#FFF176", dot: "linear-gradient(135deg,#FFD700,#FFF176)" },
+        { label: "Mint", val: "#00E676:#00BFA5", dot: "linear-gradient(135deg,#00E676,#00BFA5)" },
+        { label: "Cyber", val: "#00E5FF:#FF007F", dot: "linear-gradient(135deg,#00E5FF,#FF007F)" },
+        { label: "White", val: "#FFFFFF", dot: "#FFFFFF" },
+        { label: "Black", val: "#111111", dot: "#111111" },
+        { label: "Rainbow", val: "rainbow", dot: "linear-gradient(135deg,#ff5555,#ffff55,#55ff55,#55ffff,#aa55ff)" }
+    ];
+
+    const SHADOW_PRESETS = [
+        { label: "Auto (25% Dark)", val: "", dot: "#334155" },
+        { label: "No Shadow", val: "none", dot: "transparent" },
+        { label: "Pure Black", val: "#000000", dot: "#000000" },
+        { label: "Neon Cyan", val: "#00E5FF", dot: "#00E5FF" },
+        { label: "Hot Pink", val: "#FF007F", dot: "#FF007F" },
+        { label: "Purple", val: "#A855F7", dot: "#A855F7" },
+        { label: "Crimson", val: "#FF1744", dot: "#FF1744" },
+        { label: "Ocean Glow", val: "#00E5FF:#3B82F6", dot: "linear-gradient(135deg,#00E5FF,#3B82F6)" },
+        { label: "Cyber Neon", val: "#00E5FF:#FF007F", dot: "linear-gradient(135deg,#00E5FF,#FF007F)" },
+        { label: "Fire Glow", val: "#FF1744:#FFAB00", dot: "linear-gradient(135deg,#FF1744,#FFAB00)" },
+        { label: "Rainbow", val: "rainbow", dot: "linear-gradient(135deg,#ff5555,#ffff55,#55ff55,#55ffff,#aa55ff)" }
+    ];
+
+    const state = {
+        ign: "LiveBhai",
+        rank: "mvp+",
+        badge: "",
+        alias: "",
+        bold: true,
+        italic: false,
+        hideRank: false,
+        nameColor: "anim:#00E5FF:#3B82F6",
+        shadowColor: "#FF007F:#00E5FF",
+        showHalo: true,
+        haloColor: "#00E5FF",
+        showWings: false,
+        wingsScale: 1.0,
+        scale: 1.0,
+        flipped: false,
+        pixelFont: true
+    };
+
+    // HSV <-> RGB helpers for smooth built-in color sliders
+    function hsvToRgbInt(h, s, v) {
+        h = ((h % 360) + 360) % 360;
+        s = Math.max(0, Math.min(1, s));
+        v = Math.max(0, Math.min(1, v));
+        const c = v * s;
+        const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        const m = v - c;
+        let r1 = 0, g1 = 0, b1 = 0;
+        if (h < 60) { r1 = c; g1 = x; }
+        else if (h < 120) { r1 = x; g1 = c; }
+        else if (h < 180) { g1 = c; b1 = x; }
+        else if (h < 240) { g1 = x; b1 = c; }
+        else if (h < 300) { r1 = x; b1 = c; }
+        else { r1 = c; b1 = x; }
+        const r = Math.round((r1 + m) * 255);
+        const g = Math.round((g1 + m) * 255);
+        const b = Math.round((b1 + m) * 255);
+        return ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
+    }
+
+    function rgbIntToHsv(rgb) {
+        const r = ((rgb >> 16) & 0xFF) / 255;
+        const g = ((rgb >> 8) & 0xFF) / 255;
+        const b = (rgb & 0xFF) / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        const d = max - min;
+        let h = 0;
+        if (d > 0.00001) {
+            if (max === r) h = 60 * (((g - b) / d) % 6);
+            else if (max === g) h = 60 * ((b - r) / d + 2);
+            else h = 60 * ((r - g) / d + 4);
+        }
+        if (h < 0) h += 360;
+        const s = max === 0 ? 0 : d / max;
+        return { h, s, v: max };
+    }
+
+    function rgbToHex(rgb) {
+        return "#" + (rgb & 0xFFFFFF).toString(16).padStart(6, "0").toUpperCase();
+    }
+
+    function isAnimated(raw) {
+        if (!raw) return false;
+        const l = raw.trim().toLowerCase();
+        return l.startsWith("anim:") || l.startsWith("animate:") || l.startsWith("animated:")
+            || l === "anim" || l === "animate" || l === "animated";
+    }
+
+    function stripAnim(raw) {
+        if (!raw) return "";
+        const t = raw.trim();
+        const l = t.toLowerCase();
+        if (l.startsWith("animated:")) return t.slice(9).trim();
+        if (l.startsWith("animate:")) return t.slice(8).trim();
+        if (l.startsWith("anim:")) return t.slice(5).trim();
+        if (l === "anim" || l === "animate" || l === "animated") return "";
+        return t;
+    }
+
+    function isNoShadow(raw) {
+        if (!raw) return false;
+        const b = stripAnim(raw).trim().toLowerCase();
+        return ["none", "noshadow", "no_shadow", "no-shadow", "transparent", "flat"].includes(b);
+    }
+
+    function isAutoShadow(raw) {
+        if (!raw) return true;
+        const b = stripAnim(raw).trim().toLowerCase();
+        return b === "" || ["auto", "off", "default", "clear", "reset"].includes(b);
+    }
+
+    function makeEvenStops(rgbs) {
+        const n = rgbs.length;
+        return rgbs.map((rgb, i) => ({ rgb, pos: n === 1 ? 0 : i / (n - 1) }));
+    }
+
+    function parsePositionedStops(raw) {
+        if (!raw) return null;
+        const lower = stripAnim(raw).trim().toLowerCase();
+        if (!lower || ["off", "none", "default", "auto", "noshadow", "no_shadow", "no-shadow", "transparent", "flat"].includes(lower)) {
+            return null;
+        }
+        if (lower === "rainbow") return makeEvenStops(RAINBOW_STOPS);
+        if (lower === "ocean") return makeEvenStops([0x00E5FF, 0x3B82F6]);
+        if (lower === "fire") return makeEvenStops([0xFF5252, 0xFFAB00]);
+        if (lower === "neon") return makeEvenStops([0xE040FB, 0xFF4081]);
+        if (lower === "cyber") return makeEvenStops([0x00E5FF, 0xFF007F]);
+        if (lower === "gold") return makeEvenStops([0xFFD700, 0xFFF176]);
+        if (lower === "mint") return makeEvenStops([0x00E676, 0x00BFA5]);
+
+        const tokens = lower.split(/[:\-,]/);
+        const parsed = [];
+        for (const tok of tokens) {
+            const s = tok.trim();
+            if (!s) continue;
+            let colorPart = s;
+            let pos = null;
+            const atIdx = s.indexOf("@");
+            if (atIdx > 0) {
+                colorPart = s.slice(0, atIdx).trim();
+                const pct = parseFloat(s.slice(atIdx + 1).replace("%", "").trim());
+                if (!Number.isNaN(pct)) {
+                    pos = Math.max(0, Math.min(100, pct)) / 100;
+                }
+            }
+            let rgb = null;
+            if (NAMED_SINGLE[colorPart] !== undefined) {
+                rgb = NAMED_SINGLE[colorPart];
+            } else {
+                const hex = colorPart.startsWith("#") ? colorPart.slice(1) : colorPart;
+                if (/^[0-9a-f]{6}$/.test(hex)) rgb = parseInt(hex, 16);
+            }
+            if (rgb !== null) parsed.push({ rgb, pos });
+        }
+        if (!parsed.length) return null;
+        const n = parsed.length;
+        for (let i = 0; i < n; i++) {
+            if (parsed[i].pos === null) {
+                parsed[i].pos = n === 1 ? 0 : i / (n - 1);
+            }
+        }
+        parsed.sort((a, b) => a.pos - b.pos);
+        return parsed;
+    }
+
+    function parseColorStops(raw) {
+        const ps = parsePositionedStops(raw);
+        return ps ? ps.map((s) => s.rgb) : null;
+    }
+
+    function formatPositionedStops(stops, anim) {
+        const n = stops.length;
+        let isDefaultEven = true;
+        for (let i = 0; i < n; i++) {
+            const expected = n === 1 ? 0 : Math.round((i / (n - 1)) * 100);
+            const actual = Math.round(stops[i].pos * 100);
+            if (Math.abs(actual - expected) > 1) {
+                isDefaultEven = false;
+                break;
+            }
+        }
+        const joined = stops.map((s) => {
+            const hx = rgbToHex(s.rgb);
+            return isDefaultEven ? hx : `${hx}@${Math.round(s.pos * 100)}`;
+        }).join(":");
+        return anim ? `anim:${joined}` : joined;
+    }
+
+    function buildLoopPositionedStops(stops) {
+        if (!stops || !stops.length) return stops;
+        if (stops.length === 1) {
+            const c = stops[0].rgb & 0xFFFFFF;
+            const r = Math.min(255, ((c >> 16) & 0xFF) + 95);
+            const g = Math.min(255, ((c >> 8) & 0xFF) + 95);
+            const b = Math.min(255, (c & 0xFF) + 95);
+            let hi = (r << 16) | (g << 8) | b;
+            if (hi === c) hi = 0x999999;
+            return [{ rgb: c, pos: 0 }, { rgb: hi, pos: 0.5 }, { rgb: c, pos: 1 }];
+        }
+        const sorted = stops.slice().sort((a, b) => a.pos - b.pos);
+        const first = sorted[0];
+        const last = sorted[sorted.length - 1];
+        if (first.rgb === last.rgb && first.pos <= 0.01 && last.pos >= 0.99) {
+            return sorted;
+        }
+        const out = [];
+        const scale = last.pos >= 0.94 ? 0.85 : 1.0;
+        if (first.pos > 0.01) {
+            out.push({ rgb: first.rgb, pos: 0 });
+        }
+        for (const s of sorted) {
+            out.push({ rgb: s.rgb, pos: s.pos * scale });
+        }
+        out.push({ rgb: first.rgb, pos: 1.0 });
+        return out;
+    }
+
+    function positiveMod(val, mod) {
+        const r = val % mod;
+        return r < 0 ? r + mod : r;
+    }
+
+    function samplePositionedGradient(stops, t) {
+        if (!stops || !stops.length) return 0xFFFFFF;
+        if (stops.length === 1) return stops[0].rgb;
+        const clamped = Math.max(0, Math.min(1, t));
+        if (clamped <= stops[0].pos) return stops[0].rgb;
+        const last = stops[stops.length - 1];
+        if (clamped >= last.pos) return last.rgb;
+        for (let i = 0; i < stops.length - 1; i++) {
+            const a = stops[i], b = stops[i + 1];
+            if (clamped >= a.pos && clamped <= b.pos) {
+                const span = b.pos - a.pos;
+                const frac = span <= 0.0001 ? 0 : (clamped - a.pos) / span;
+                const r = Math.round(((a.rgb >> 16) & 0xFF) + (((b.rgb >> 16) & 0xFF) - ((a.rgb >> 16) & 0xFF)) * frac);
+                const g = Math.round(((a.rgb >> 8) & 0xFF) + (((b.rgb >> 8) & 0xFF) - ((a.rgb >> 8) & 0xFF)) * frac);
+                const bl = Math.round((a.rgb & 0xFF) + ((b.rgb & 0xFF) - (a.rgb & 0xFF)) * frac);
+                return ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (bl & 0xFF);
+            }
+        }
+        return last.rgb;
+    }
+
+    function mcAutoShadowHex(rgb) {
+        const r = Math.floor(((rgb >> 16) & 0xFF) * 0.25);
+        const g = Math.floor(((rgb >> 8) & 0xFF) * 0.25);
+        const b = Math.floor((rgb & 0xFF) * 0.25);
+        return rgbToHex((r << 16) | (g << 8) | b);
+    }
+
+    function escapeHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function attachPointerDrag(el, onMoveNorm) {
+        let dragging = false;
+        const handle = (e) => {
+            const rect = el.getBoundingClientRect();
+            const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+            const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+            onMoveNorm(nx, ny);
+        };
+        el.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            dragging = true;
+            try { el.setPointerCapture(e.pointerId); } catch (_) {}
+            handle(e);
+        });
+        el.addEventListener("pointermove", (e) => {
+            if (!dragging) return;
+            e.preventDefault();
+            handle(e);
+        });
+        const stop = (e) => {
+            if (!dragging) return;
+            dragging = false;
+            try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        el.addEventListener("pointerup", stop);
+        el.addEventListener("pointercancel", stop);
+    }
+
+    /* =========================================================================
+       PERSISTENT MULTI-STOP GRADIENT & HSV SLIDER WORKBENCH (NEVER CLOSES!)
+       ========================================================================= */
+    class GradientSliderStudio {
+        constructor(mountEl, opts) {
+            this.mountEl = mountEl;
+            this.getRaw = opts.getRaw;
+            this.setRaw = opts.setRaw;
+            this.maxStops = 5; // 5 hex stops = 39 chars (+ "anim:" = 44 <= 48 limit in LiveVA)
+            this.selectedIdx = 0;
+            this.hsv = { h: 190, s: 1, v: 1 };
+            this.buildDOM();
+        }
+
+        buildDOM() {
+            this.mountEl.innerHTML = `
+                <div class="studio-picker">
+                    <div class="disabled-overlay-msg" data-role="empty" style="display:none;">
+                        <span data-role="empty-lbl">Using automatic default color.</span>
+                        <button class="chip" data-role="btn-start">+ Create Custom Color / Gradient</button>
+                    </div>
+
+                    <div data-role="active-body" style="display:flex; flex-direction:column; gap:11px;">
+                        <div class="grad-bar-header">
+                            <span class="grad-bar-title" data-role="editing-title">Editing Color #1</span>
+                            <div class="grad-bar-actions">
+                                <button class="chip" data-role="btn-add">+ Add Color</button>
+                                <button class="chip" data-role="btn-reverse" title="Reverse gradient order">⇄ Reverse</button>
+                            </div>
+                        </div>
+
+                        <div class="grad-preview-wrap">
+                            <div class="grad-preview-track" data-role="grad-track" title="Drag handles to adjust how far each color stretches • Click bar to add a stop">
+                                <span class="grad-preview-hint">Drag handles • Click to +</span>
+                            </div>
+                        </div>
+
+                        <div class="stops-nodes" data-role="stops-nodes"></div>
+
+                        <div class="hsv-workbench">
+                            <div class="sv-box" data-role="sv-box">
+                                <div class="sv-white"></div>
+                                <div class="sv-black"></div>
+                                <div class="sv-cursor" data-role="sv-cursor"></div>
+                            </div>
+
+                            <div class="sliders-stack">
+                                <div class="slider-group">
+                                    <div class="slider-lbl"><span>Hue Slider</span><span data-role="lbl-hue">0°</span></div>
+                                    <div class="hue-track" data-role="hue-track">
+                                        <div class="track-thumb" data-role="hue-thumb"></div>
+                                    </div>
+                                </div>
+
+                                <div class="slider-group">
+                                    <div class="slider-lbl"><span>Brightness Slider</span><span data-role="lbl-val">100%</span></div>
+                                    <div class="val-track" data-role="val-track">
+                                        <div class="track-thumb" data-role="val-thumb"></div>
+                                    </div>
+                                </div>
+
+                                <div class="slider-group">
+                                    <div class="slider-lbl"><span>Stop Position (Color Range)</span><span data-role="lbl-pos">0%</span></div>
+                                    <input type="range" data-role="rng-pos" min="0" max="100" step="1" value="0" />
+                                </div>
+
+                                <div class="hex-edit-row">
+                                    <div class="active-color-preview" data-role="cur-swatch"></div>
+                                    <input type="text" data-role="cur-hex" maxlength="7" placeholder="#00E5FF" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const q = (r) => this.mountEl.querySelector(`[data-role="${r}"]`);
+            this.elEmpty = q("empty");
+            this.elEmptyLbl = q("empty-lbl");
+            this.elActiveBody = q("active-body");
+            this.elTitle = q("editing-title");
+            this.elGradTrack = q("grad-track");
+            this.elStopsNodes = q("stops-nodes");
+            this.elSvBox = q("sv-box");
+            this.elSvCursor = q("sv-cursor");
+            this.elHueTrack = q("hue-track");
+            this.elHueThumb = q("hue-thumb");
+            this.elValTrack = q("val-track");
+            this.elValThumb = q("val-thumb");
+            this.elLblHue = q("lbl-hue");
+            this.elLblVal = q("lbl-val");
+            this.elLblPos = q("lbl-pos");
+            this.elRngPos = q("rng-pos");
+            this.elCurSwatch = q("cur-swatch");
+            this.elCurHex = q("cur-hex");
+
+            q("btn-start").addEventListener("click", () => {
+                const anim = isAnimated(this.getRaw());
+                this.selectedIdx = 0;
+                this.hsv = rgbIntToHsv(0x00E5FF);
+                this.setRaw(anim ? "anim:#00E5FF:#FF007F" : "#00E5FF:#FF007F");
+            });
+
+            q("btn-add").addEventListener("click", () => this.addStopAtFraction(0.5));
+
+            q("btn-reverse").addEventListener("click", () => {
+                const stops = this.currentStops();
+                if (!stops || stops.length < 2) return;
+                const reversed = stops.map((s) => ({ rgb: s.rgb, pos: 1 - s.pos })).sort((a, b) => a.pos - b.pos);
+                this.selectedIdx = reversed.length - 1 - this.selectedIdx;
+                this.commitStops(reversed, true);
+            });
+
+            // Click empty space on gradient bar to add a new stop right at that exact % position
+            this.elGradTrack.addEventListener("click", (e) => {
+                if (e.target.closest(".grad-handle")) return;
+                const rect = this.elGradTrack.getBoundingClientRect();
+                const t = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                this.addStopAtFraction(t);
+            });
+
+            // Continuous smooth 2D Saturation/Brightness drag (NEVER rebuilds DOM!)
+            attachPointerDrag(this.elSvBox, (nx, ny) => {
+                this.hsv.s = nx;
+                this.hsv.v = 1 - ny;
+                this.applyActiveHsvToSelectedStop();
+            });
+
+            // Continuous smooth Hue slider drag
+            attachPointerDrag(this.elHueTrack, (nx) => {
+                this.hsv.h = nx * 360;
+                this.applyActiveHsvToSelectedStop();
+            });
+
+            // Continuous smooth Brightness slider drag
+            attachPointerDrag(this.elValTrack, (nx) => {
+                this.hsv.v = nx;
+                this.applyActiveHsvToSelectedStop();
+            });
+
+            // Stop Position (0% - 100%) range slider
+            this.elRngPos.addEventListener("input", () => {
+                const pct = Math.max(0, Math.min(100, Number(this.elRngPos.value)));
+                this.setSelectedStopPosition(pct / 100, false);
+            });
+
+            this.elCurHex.addEventListener("input", () => {
+                const raw = this.elCurHex.value.trim();
+                const clean = raw.startsWith("#") ? raw.slice(1) : raw;
+                if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+                    const rgb = parseInt(clean, 16);
+                    this.hsv = rgbIntToHsv(rgb);
+                    const stops = this.currentStops() || [{ rgb, pos: 0 }];
+                    const idx = Math.max(0, Math.min(stops.length - 1, this.selectedIdx));
+                    stops[idx].rgb = rgb;
+                    this.commitStops(stops, false);
+                    this.paintSlidersOnly(stops[idx], stops);
+                }
+            });
+        }
+
+        currentStops() {
+            const stops = parsePositionedStops(this.getRaw());
+            return stops ? stops.slice(0, this.maxStops) : null;
+        }
+
+        addStopAtFraction(t) {
+            const stops = this.currentStops() || [{ rgb: 0x00E5FF, pos: 0 }];
+            if (stops.length >= this.maxStops) {
+                showToast(`Max ${this.maxStops} gradient colors reached!`);
+                return;
+            }
+            const pos = stops.length === 1 ? 1.0 : Math.max(0, Math.min(1, t));
+            const newRgb = stops.length === 1
+                ? (stops[0].rgb === 0xFF007F ? 0x00E5FF : 0xFF007F)
+                : samplePositionedGradient(stops, pos);
+            const newItem = { rgb: newRgb, pos };
+            stops.push(newItem);
+            stops.sort((a, b) => a.pos - b.pos);
+            this.selectedIdx = stops.indexOf(newItem);
+            this.hsv = rgbIntToHsv(newRgb);
+            this.commitStops(stops, true);
+        }
+
+        setSelectedStopPosition(newPos, fromHandleDrag) {
+            const stops = this.currentStops();
+            if (!stops || !stops.length) return;
+            const idx = Math.max(0, Math.min(stops.length - 1, this.selectedIdx));
+            const clamped = Math.round(Math.max(0, Math.min(1, newPos)) * 100) / 100;
+            // Clamp slightly within neighbors during drag so handle index doesn't jump mid-drag
+            const minP = idx > 0 ? Math.min(0.99, stops[idx - 1].pos + 0.01) : 0;
+            const maxP = idx < stops.length - 1 ? Math.max(0.01, stops[idx + 1].pos - 0.01) : 1;
+            stops[idx].pos = Math.max(minP, Math.min(maxP, clamped));
+            this.paintSlidersOnly(stops[idx], stops);
+            this.commitStops(stops, false);
+        }
+
+        commitStops(stops, rebuildPills) {
+            const anim = isAnimated(this.getRaw());
+            const nextRaw = formatPositionedStops(stops, anim);
+            this.setRaw(nextRaw, /*fromSlider*/ !rebuildPills);
+            if (rebuildPills) {
+                this.syncFromState(true);
+            }
+        }
+
+        applyActiveHsvToSelectedStop() {
+            const stops = this.currentStops() || [{ rgb: 0x00E5FF, pos: 0 }];
+            const idx = Math.max(0, Math.min(stops.length - 1, this.selectedIdx));
+            const rgb = hsvToRgbInt(this.hsv.h, this.hsv.s, this.hsv.v);
+            stops[idx].rgb = rgb;
+
+            this.paintSlidersOnly(stops[idx], stops);
+            this.elCurHex.value = rgbToHex(rgb);
+            this.commitStops(stops, false);
+        }
+
+        paintSlidersOnly(activeStop, stops) {
+            const activeRgb = activeStop.rgb;
+            const activePct = Math.round(activeStop.pos * 100);
+            const pureHueHex = rgbToHex(hsvToRgbInt(this.hsv.h, 1, 1));
+            const activeHex = rgbToHex(activeRgb);
+            this.elSvBox.style.background = pureHueHex;
+            this.elSvCursor.style.left = (this.hsv.s * 100) + "%";
+            this.elSvCursor.style.top = ((1 - this.hsv.v) * 100) + "%";
+            this.elSvCursor.style.background = activeHex;
+
+            this.elHueThumb.style.left = ((this.hsv.h / 360) * 100) + "%";
+            this.elHueThumb.style.background = pureHueHex;
+            this.elLblHue.textContent = Math.round(this.hsv.h) + "°";
+
+            const fullValHex = rgbToHex(hsvToRgbInt(this.hsv.h, this.hsv.s, 1));
+            this.elValTrack.style.background = `linear-gradient(to right, #000000, ${fullValHex})`;
+            this.elValThumb.style.left = (this.hsv.v * 100) + "%";
+            this.elValThumb.style.background = activeHex;
+            this.elLblVal.textContent = Math.round(this.hsv.v * 100) + "%";
+
+            this.elLblPos.textContent = activePct + "%";
+            this.elRngPos.value = activePct;
+            this.elRngPos.disabled = stops.length <= 1;
+
+            this.elCurSwatch.style.background = activeHex;
+
+            const cssStops = stops.map((s) => `${rgbToHex(s.rgb)} ${Math.round(s.pos * 100)}%`);
+            this.elGradTrack.style.background = cssStops.length === 1
+                ? rgbToHex(stops[0].rgb)
+                : `linear-gradient(90deg, ${cssStops.join(", ")})`;
+
+            // Update handle on gradient track in-place
+            const handle = this.elGradTrack.querySelector(`[data-handle-idx="${this.selectedIdx}"]`);
+            if (handle) {
+                handle.style.left = activePct + "%";
+                handle.style.background = activeHex;
+                const pctLbl = handle.querySelector(".grad-handle-pct");
+                if (pctLbl) pctLbl.textContent = activePct + "%";
+            }
+
+            // Update stop pill swatch & label in-place
+            const pill = this.elStopsNodes.querySelector(`[data-stop-pill="${this.selectedIdx}"]`);
+            if (pill) {
+                const sw = pill.querySelector(".stop-swatch");
+                const lb = pill.querySelector(".stop-label");
+                if (sw) sw.style.background = activeHex;
+                if (lb) lb.textContent = `#${this.selectedIdx + 1} ${activeHex} (${activePct}%)`;
+            }
+        }
+
+        syncFromState(syncHsvFromStop = true) {
+            const raw = this.getRaw();
+            const stops = this.currentStops();
+            if (!stops || !stops.length) {
+                this.elEmpty.style.display = "flex";
+                this.elActiveBody.style.display = "none";
+                this.elEmptyLbl.textContent = isNoShadow(raw)
+                    ? "No Shadow active (flat clean text)."
+                    : "Automatic default color active.";
+                return;
+            }
+
+            this.elEmpty.style.display = "none";
+            this.elActiveBody.style.display = "flex";
+
+            if (this.selectedIdx >= stops.length) this.selectedIdx = stops.length - 1;
+            if (this.selectedIdx < 0) this.selectedIdx = 0;
+
+            const activeStop = stops[this.selectedIdx];
+            if (syncHsvFromStop) {
+                this.hsv = rgbIntToHsv(activeStop.rgb);
+            }
+
+            this.elTitle.textContent = stops.length === 1
+                ? `Solid Color (Click "+ Add Color" for Multi-Color Gradient)`
+                : `Editing Color #${this.selectedIdx + 1} of ${stops.length} — Drag handles on bar to resize color range`;
+
+            // Render draggable stop handles ON the gradient bar
+            this.elGradTrack.querySelectorAll(".grad-handle").forEach((n) => n.remove());
+            stops.forEach((s, i) => {
+                const pct = Math.round(s.pos * 100);
+                const hx = rgbToHex(s.rgb);
+                const hEl = document.createElement("div");
+                hEl.className = "grad-handle" + (i === this.selectedIdx ? " selected" : "");
+                hEl.setAttribute("data-handle-idx", String(i));
+                hEl.style.left = pct + "%";
+                hEl.style.background = hx;
+                hEl.innerHTML = `<span class="grad-handle-pct">${pct}%</span>`;
+
+                let dragging = false;
+                hEl.addEventListener("pointerdown", (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (this.selectedIdx !== i) {
+                        this.selectedIdx = i;
+                        this.hsv = rgbIntToHsv(stops[i].rgb);
+                        this.elGradTrack.querySelectorAll(".grad-handle").forEach((el) => {
+                            el.classList.toggle("selected", Number(el.getAttribute("data-handle-idx")) === i);
+                        });
+                        this.elStopsNodes.querySelectorAll("[data-stop-pill]").forEach((el) => {
+                            el.classList.toggle("selected", Number(el.getAttribute("data-stop-pill")) === i);
+                        });
+                        this.paintSlidersOnly(stops[i], stops);
+                        this.elCurHex.value = rgbToHex(stops[i].rgb);
+                        this.elTitle.textContent = stops.length === 1
+                            ? `Solid Color (Click "+ Add Color" for Multi-Color Gradient)`
+                            : `Editing Color #${this.selectedIdx + 1} of ${stops.length} — Drag handles on bar to resize color range`;
+                    }
+                    dragging = true;
+                    try { hEl.setPointerCapture(e.pointerId); } catch (_) {}
+                });
+                hEl.addEventListener("pointermove", (e) => {
+                    if (!dragging) return;
+                    e.preventDefault();
+                    const rect = this.elGradTrack.getBoundingClientRect();
+                    const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                    this.setSelectedStopPosition(nx, true);
+                });
+                const stopDrag = (e) => {
+                    if (!dragging) return;
+                    dragging = false;
+                    try { hEl.releasePointerCapture(e.pointerId); } catch (_) {}
+                };
+                hEl.addEventListener("pointerup", stopDrag);
+                hEl.addEventListener("pointercancel", stopDrag);
+
+                this.elGradTrack.appendChild(hEl);
+            });
+
+            // Render clickable multi-color stop tabs
+            this.elStopsNodes.innerHTML = stops.map((s, i) => {
+                const hx = rgbToHex(s.rgb);
+                const pct = Math.round(s.pos * 100);
+                return `
+                    <div class="stop-pill ${i === this.selectedIdx ? "selected" : ""}" data-stop-pill="${i}">
+                        <span class="stop-swatch" style="background:${hx};"></span>
+                        <span class="stop-label">#${i + 1} ${hx} (${pct}%)</span>
+                        ${stops.length > 1 ? `<button class="stop-x" data-del-stop="${i}" title="Remove color #${i + 1}">×</button>` : ""}
+                    </div>
+                `;
+            }).join("");
+
+            this.elStopsNodes.querySelectorAll("[data-stop-pill]").forEach((pill) => {
+                pill.addEventListener("click", (e) => {
+                    if (e.target.closest("[data-del-stop]")) return;
+                    this.selectedIdx = Number(pill.getAttribute("data-stop-pill"));
+                    this.syncFromState(true);
+                });
+            });
+
+            this.elStopsNodes.querySelectorAll("[data-del-stop]").forEach((btn) => {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const delIdx = Number(btn.getAttribute("data-del-stop"));
+                    const cur = this.currentStops();
+                    if (!cur || cur.length <= 1) return;
+                    cur.splice(delIdx, 1);
+                    if (this.selectedIdx >= cur.length) this.selectedIdx = cur.length - 1;
+                    this.commitStops(cur, true);
+                });
+            });
+
+            this.paintSlidersOnly(activeStop, stops);
+            if (document.activeElement !== this.elCurHex) {
+                this.elCurHex.value = rgbToHex(activeStop.rgb);
+            }
+        }
+    }
+
+    // Text rendering matching LiveVA TextReplacer.java
+    function spanChar(ch, fgRgb, shadowHexOrNull, bold, italic, underline, strike) {
+        const fgHex = rgbToHex(fgRgb);
+        const sh = shadowHexOrNull ? `1.5px 1.5px 0px ${shadowHexOrNull}` : "none";
+        const deco = [underline ? "underline" : "", strike ? "line-through" : ""].filter(Boolean).join(" ") || "none";
+        return `<span style="color:${fgHex};text-shadow:${sh};font-weight:${bold ? 800 : 500};font-style:${italic ? 'italic' : 'normal'};text-decoration:${deco};">${escapeHtml(ch)}</span>`;
+    }
+
+    function renderLegacyString(raw, defaultRgb, forceNoShadow = false) {
+        if (!raw) return "";
+        let curRgb = defaultRgb;
+        let b = false, it = false, ul = false, st = false;
+        let html = "";
+        for (let i = 0; i < raw.length; i++) {
+            const c = raw[i];
+            if ((c === "&" || c === "§") && i + 1 < raw.length) {
+                const code = raw[i + 1].toLowerCase();
+                if (LEGACY_COLORS[code] !== undefined) {
+                    curRgb = LEGACY_COLORS[code]; b = false; it = false; ul = false; st = false; i++; continue;
+                } else if (code === "l") { b = true; i++; continue; }
+                else if (code === "o") { it = true; i++; continue; }
+                else if (code === "n") { ul = true; i++; continue; }
+                else if (code === "m") { st = true; i++; continue; }
+                else if (code === "r") { curRgb = defaultRgb; b = false; it = false; ul = false; st = false; i++; continue; }
+            }
+            html += spanChar(c, curRgb, forceNoShadow ? null : mcAutoShadowHex(curRgb), b, it, ul, st);
+        }
+        return html;
+    }
+
+    function getRankPrefixAndBaseColor() {
+        if (state.rank === "mvp+") return { prefix: "&b[MVP&c+&b] ", baseRgb: 0x55FFFF };
+        if (state.rank === "mvp++") return { prefix: "&6[MVP&c++&6] ", baseRgb: 0xFFAA00 };
+        if (state.rank === "vip+") return { prefix: "&a[VIP&6+&a] ", baseRgb: 0x55FF55 };
+        if (state.rank === "yt") return { prefix: "&c[&fYOUTUBE&c] ", baseRgb: 0xFF5555 };
+        return { prefix: "", baseRgb: 0xAAAAAA };
+    }
+
+    function containsLegacy(text) {
+        return /[&§][0-9a-fk-or]/i.test(text || "");
+    }
+
+    function buildStyledIgnHtml(baseFallbackRgb, drawDefaultShadow) {
+        const display = (state.alias && state.alias.trim()) ? state.alias.trim() : (state.ign.trim() || "LiveBhai");
+        const bucket = Math.floor(Date.now() / ANIM_BUCKET_MS) * ANIM_BUCKET_MS;
+        const phase = (bucket % ANIM_PERIOD_MS) / ANIM_PERIOD_MS;
+
+        const noShadow = isNoShadow(state.shadowColor);
+        const shStopsRaw = (noShadow || isAutoShadow(state.shadowColor)) ? null : parsePositionedStops(state.shadowColor);
+        const shAnim = !!(shStopsRaw && shStopsRaw.length && isAnimated(state.shadowColor));
+        const activeShStops = shStopsRaw ? (shAnim ? buildLoopPositionedStops(shStopsRaw) : shStopsRaw) : null;
+
+        if (containsLegacy(display)) {
+            const vis = [];
+            let curRgb = baseFallbackRgb;
+            let b = state.bold, it = state.italic, ul = false, st = false;
+            for (let i = 0; i < display.length; i++) {
+                const c = display[i];
+                if ((c === "&" || c === "§") && i + 1 < display.length) {
+                    const code = display[i + 1].toLowerCase();
+                    if (LEGACY_COLORS[code] !== undefined) {
+                        curRgb = LEGACY_COLORS[code]; b = state.bold; it = state.italic; ul = false; st = false; i++; continue;
+                    } else if (code === "l") { b = true; i++; continue; }
+                    else if (code === "o") { it = true; i++; continue; }
+                    else if (code === "n") { ul = true; i++; continue; }
+                    else if (code === "m") { st = true; i++; continue; }
+                    else if (code === "r") { curRgb = baseFallbackRgb; b = state.bold; it = state.italic; ul = false; st = false; i++; continue; }
+                }
+                vis.push({ ch: c, rgb: curRgb, b, it, ul, st });
+            }
+            const len = Math.max(1, vis.length - 1);
+            return vis.map((item, idx) => {
+                let shHex = null;
+                if (!noShadow) {
+                    if (activeShStops) {
+                        const shT = shAnim ? positiveMod(idx * ANIM_CHAR_STEP - phase, 1.0) : (vis.length === 1 ? 0 : idx / len);
+                        shHex = rgbToHex(samplePositionedGradient(activeShStops, shT));
+                    } else if (drawDefaultShadow) {
+                        shHex = mcAutoShadowHex(item.rgb);
+                    }
+                }
+                return spanChar(item.ch, item.rgb, shHex, item.b, item.it, item.ul, item.st);
+            }).join("");
+        }
+
+        const fgStopsRaw = parsePositionedStops(state.nameColor);
+        const fgAnim = !!(fgStopsRaw && fgStopsRaw.length && isAnimated(state.nameColor));
+        const activeFgStops = fgStopsRaw ? (fgAnim ? buildLoopPositionedStops(fgStopsRaw) : fgStopsRaw) : null;
+
+        const chars = Array.from(display);
+        const len = Math.max(1, chars.length - 1);
+        return chars.map((ch, idx) => {
+            let fgRgb = baseFallbackRgb;
+            if (activeFgStops) {
+                if (!fgAnim && activeFgStops.length === 1) fgRgb = activeFgStops[0].rgb;
+                else {
+                    const t = fgAnim ? positiveMod(idx * ANIM_CHAR_STEP - phase, 1.0) : (chars.length === 1 ? 0 : idx / len);
+                    fgRgb = samplePositionedGradient(activeFgStops, t);
+                }
+            }
+            let shHex = null;
+            if (!noShadow) {
+                if (activeShStops) {
+                    if (!shAnim && activeShStops.length === 1) shHex = rgbToHex(activeShStops[0].rgb);
+                    else {
+                        const shT = shAnim ? positiveMod(idx * ANIM_CHAR_STEP - phase, 1.0) : (chars.length === 1 ? 0 : idx / len);
+                        shHex = rgbToHex(samplePositionedGradient(activeShStops, shT));
+                    }
+                } else if (drawDefaultShadow) {
+                    shHex = mcAutoShadowHex(fgRgb);
+                }
+            }
+            return spanChar(ch, fgRgb, shHex, state.bold, state.italic, false, false);
+        }).join("");
+    }
+
+    const elNametag = document.getElementById("preview-nametag");
+    const elTab = document.getElementById("preview-tab");
+    const elChatParty = document.getElementById("preview-chat-party");
+    const elChatPublic = document.getElementById("preview-chat-public");
+    const elHalo = document.getElementById("preview-halo");
+    const elWings = document.getElementById("preview-wings");
+    const elDollWrap = document.getElementById("preview-doll-wrap");
+    const elSkin = document.getElementById("preview-skin");
+    const elFace = document.getElementById("preview-face");
+    const elSummary = document.getElementById("summary-tag");
+    const elCmdList = document.getElementById("cmd-list");
+
+    function renderFrame() {
+        const { prefix, baseRgb } = getRankPrefixAndBaseColor();
+        const badgePart = state.badge.trim() ? state.badge.trim() + " " : "";
+        const rankPart = state.hideRank ? "" : prefix;
+
+        elNametag.innerHTML =
+            renderLegacyString(badgePart, 0xFFFFFF, true) +
+            renderLegacyString(rankPart, baseRgb, true) +
+            buildStyledIgnHtml(baseRgb, false);
+
+        elTab.innerHTML =
+            renderLegacyString(badgePart, 0xFFFFFF, false) +
+            renderLegacyString(rankPart, baseRgb, false) +
+            buildStyledIgnHtml(baseRgb, true);
+
+        const styledIgnChat = buildStyledIgnHtml(baseRgb, true);
+        elChatParty.innerHTML =
+            renderLegacyString("&9Party &8> ", 0x5555FF, false) +
+            renderLegacyString(rankPart, baseRgb, false) +
+            styledIgnChat +
+            renderLegacyString("&f: Ready for M7! !cata", 0xFFFFFF, false);
+
+        elChatPublic.innerHTML =
+            renderLegacyString("&8[&b494&8] &3⚓ ", 0xAAAAAA, false) +
+            renderLegacyString(rankPart, baseRgb, false) +
+            styledIgnChat +
+            renderLegacyString("&f: gg nice shadow!", 0xFFFFFF, false);
+    }
+
+    function update3DDollAndCommands() {
+        elHalo.style.display = state.showHalo ? "block" : "none";
+        elHalo.style.borderColor = state.haloColor;
+        elHalo.style.boxShadow = `0 0 14px ${state.haloColor}, inset 0 0 8px ${state.haloColor}`;
+
+        elWings.style.display = state.showWings ? "block" : "none";
+        elWings.style.transform = `scale(${state.wingsScale})`;
+
+        const visualScale = Math.max(0.45, Math.min(1.45, state.scale * 0.85));
+        elDollWrap.style.transform = `scale(${visualScale}) ${state.flipped ? "rotate(180deg)" : ""}`;
+
+        const cmds = [];
+        const nc = state.nameColor.trim();
+        cmds.push(`/va cosmetics namecolor ${nc || "off"}`);
+        const sc = state.shadowColor.trim();
+        cmds.push(`/va cosmetics shadow ${sc || "auto"}`);
+        if (state.bold) cmds.push(`/va cosmetics bold on`);
+        if (state.italic) cmds.push(`/va cosmetics italic on`);
+        if (state.hideRank) cmds.push(`/va cosmetics hiderank on`);
+        if (state.badge.trim()) cmds.push(`/va cosmetics badge ${state.badge.trim()}`);
+        if (state.alias.trim()) cmds.push(`/va cosmetics text ${state.alias.trim()}`);
+        if (state.showHalo) cmds.push(`/va cosmetics halo ${state.haloColor}`);
+        if (state.showWings) cmds.push(`/va cosmetics wings ${state.wingsScale.toFixed(2)}`);
+        if (Math.abs(state.scale - 1.0) > 0.01 || state.flipped) {
+            const signed = state.flipped ? -state.scale : state.scale;
+            cmds.push(`/va cosmetics size ${signed.toFixed(2)}`);
+        }
+
+        elCmdList.innerHTML = cmds.map((c) => `
+            <div class="cmd-row">
+                <code class="cmd-code">${escapeHtml(c)}</code>
+                <button class="copy-mini" data-copy="${escapeHtml(c)}">Copy</button>
+            </div>
+        `).join("");
+
+        elCmdList.querySelectorAll("[data-copy]").forEach((btn) => {
+            btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy"), "Copied command!"));
+        });
+
+        const parts = [];
+        if (nc) parts.push(`Color(${nc})`);
+        if (sc) parts.push(`Shadow(${sc})`);
+        if (state.bold) parts.push("Bold");
+        if (state.italic) parts.push("Italic");
+        elSummary.textContent = parts.length ? parts.join(" • ") : "Default";
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(showToast._tid);
+        showToast._tid = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function copyText(txt, msg) {
+        navigator.clipboard.writeText(txt).then(() => showToast(msg || "Copied!"));
+    }
+
+    function updatePresetActiveChips() {
+        const nameBase = stripAnim(state.nameColor).toLowerCase();
+        document.querySelectorAll("#name-presets .chip").forEach((ch) => {
+            ch.classList.toggle("active", ch.getAttribute("data-val").toLowerCase() === nameBase);
+        });
+        const shBase = isAutoShadow(state.shadowColor) ? "" : (isNoShadow(state.shadowColor) ? "none" : stripAnim(state.shadowColor).toLowerCase());
+        document.querySelectorAll("#shadow-presets .chip").forEach((ch) => {
+            ch.classList.toggle("active", ch.getAttribute("data-val").toLowerCase() === shBase);
+        });
+    }
+
+    // Mount the 2 persistent Noamm-style Gradient & HSV Slider Studios
+    const nameStudio = new GradientSliderStudio(document.getElementById("name-studio-mount"), {
+        getRaw: () => state.nameColor,
+        setRaw: (val, fromSlider) => {
+            state.nameColor = val;
+            const inp = document.getElementById("inp-name-color");
+            if (document.activeElement !== inp) inp.value = val;
+            document.getElementById("tog-name-anim").classList.toggle("on", isAnimated(val));
+            updatePresetActiveChips();
+            update3DDollAndCommands();
+            renderFrame();
+            if (!fromSlider) nameStudio.syncFromState(true);
+        }
+    });
+
+    const shadowStudio = new GradientSliderStudio(document.getElementById("shadow-studio-mount"), {
+        getRaw: () => state.shadowColor,
+        setRaw: (val, fromSlider) => {
+            state.shadowColor = val;
+            const inp = document.getElementById("inp-shadow-color");
+            if (document.activeElement !== inp) inp.value = val;
+            document.getElementById("tog-shadow-anim").classList.toggle("on", isAnimated(val));
+            updatePresetActiveChips();
+            update3DDollAndCommands();
+            renderFrame();
+            if (!fromSlider) shadowStudio.syncFromState(true);
+        }
+    });
+
+    // Halo smooth hue slider
+    attachPointerDrag(document.getElementById("halo-hue-track"), (nx) => {
+        const rgb = hsvToRgbInt(nx * 360, 1, 1);
+        const hx = rgbToHex(rgb);
+        state.haloColor = hx;
+        state.showHalo = true;
+        document.getElementById("halo-hue-thumb").style.left = (nx * 100) + "%";
+        document.getElementById("halo-swatch").style.background = hx;
+        document.getElementById("inp-halo-hex").value = hx;
+        document.getElementById("lbl-halo-hex").textContent = hx;
+        document.getElementById("tog-halo").classList.add("on");
+        update3DDollAndCommands();
+    });
+
+    function syncAllUI() {
+        document.getElementById("inp-ign").value = state.ign;
+        document.getElementById("sel-rank").value = state.rank;
+        document.getElementById("inp-badge").value = state.badge;
+        document.getElementById("inp-alias").value = state.alias;
+        document.getElementById("inp-name-color").value = state.nameColor;
+        document.getElementById("inp-shadow-color").value = state.shadowColor;
+
+        document.getElementById("tog-bold").classList.toggle("on", state.bold);
+        document.getElementById("tog-italic").classList.toggle("on", state.italic);
+        document.getElementById("tog-hiderank").classList.toggle("on", state.hideRank);
+        document.getElementById("tog-name-anim").classList.toggle("on", isAnimated(state.nameColor));
+        document.getElementById("tog-shadow-anim").classList.toggle("on", isAnimated(state.shadowColor));
+
+        document.getElementById("tog-halo").classList.toggle("on", state.showHalo);
+        document.getElementById("tog-wings").classList.toggle("on", state.showWings);
+        document.getElementById("tog-flip").classList.toggle("on", state.flipped);
+
+        document.getElementById("rng-scale").value = state.scale;
+        document.getElementById("lbl-scale").textContent = state.scale.toFixed(2) + "x";
+        document.getElementById("rng-wings").value = state.wingsScale;
+        document.getElementById("lbl-wings").textContent = state.wingsScale.toFixed(2) + "x";
+
+        const haloRgb = parseInt(state.haloColor.replace("#", ""), 16) || 0x00E5FF;
+        const haloHsv = rgbIntToHsv(haloRgb);
+        document.getElementById("halo-hue-thumb").style.left = ((haloHsv.h / 360) * 100) + "%";
+        document.getElementById("halo-swatch").style.background = state.haloColor;
+        document.getElementById("inp-halo-hex").value = state.haloColor;
+        document.getElementById("lbl-halo-hex").textContent = state.haloColor;
+
+        document.querySelectorAll(".mc-font").forEach((el) => el.classList.toggle("pixel-mode", state.pixelFont));
+        document.getElementById("btn-font-mode").textContent = state.pixelFont ? "Font: Pixel MC" : "Font: Clean Mono";
+
+        updatePresetActiveChips();
+        nameStudio.syncFromState(true);
+        shadowStudio.syncFromState(true);
+        update3DDollAndCommands();
+        renderFrame();
+    }
+
+    // Build preset chips
+    document.getElementById("name-presets").innerHTML = NAME_PRESETS.map((p) => `
+        <button class="chip" data-val="${p.val}">
+            <span class="dot" style="background:${p.dot};"></span>${p.label}
+        </button>
+    `).join("");
+
+    document.getElementById("shadow-presets").innerHTML = SHADOW_PRESETS.map((p) => `
+        <button class="chip" data-val="${p.val}">
+            <span class="dot" style="background:${p.dot};"></span>${p.label}
+        </button>
+    `).join("");
+
+    document.querySelectorAll("#name-presets .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const v = btn.getAttribute("data-val");
+            const anim = isAnimated(state.nameColor);
+            state.nameColor = !v ? "" : (anim ? `anim:${v}` : v);
+            nameStudio.selectedIdx = 0;
+            syncAllUI();
+        });
+    });
+
+    document.querySelectorAll("#shadow-presets .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const v = btn.getAttribute("data-val");
+            const anim = isAnimated(state.shadowColor);
+            state.shadowColor = (v === "" || v === "none") ? v : (anim ? `anim:${v}` : v);
+            shadowStudio.selectedIdx = 0;
+            syncAllUI();
+        });
+    });
+
+    document.getElementById("btn-copy-fg-to-sh").onclick = () => {
+        const stops = parsePositionedStops(state.nameColor);
+        if (!stops || !stops.length) {
+            showToast("Select a Name Color first!");
+            return;
+        }
+        const anim = isAnimated(state.shadowColor) || isAnimated(state.nameColor);
+        state.shadowColor = formatPositionedStops(stops.slice(0, 5), anim);
+        shadowStudio.selectedIdx = 0;
+        syncAllUI();
+        showToast("Copied Name Gradient to Shadow!");
+    };
+
+    document.querySelectorAll("[data-badge]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            state.badge = btn.getAttribute("data-badge");
+            syncAllUI();
+        });
+    });
+
+    // Fetch player's synced cosmetics from Vercel Serverless Proxy (/api/cosmetics?ign=...) -> Flask (.env FLASK_API_URL)
+    const elCloudStatus = document.getElementById("cloud-fetch-status");
+    let activeFetchSeq = 0;
+
+    function signedArgbToHex(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return "#00E5FF";
+        return "#" + ((n >>> 0) & 0xFFFFFF).toString(16).padStart(6, "0").toUpperCase();
+    }
+
+    async function loadPlayerCosmeticsFromCloud(ignRaw, showNotification = false) {
+        const cleanIgn = String(ignRaw || "").trim();
+        if (!cleanIgn || cleanIgn.length < 2) {
+            elCloudStatus.textContent = "Enter IGN";
+            elCloudStatus.style.color = "var(--muted)";
+            return;
+        }
+        // Only call /api/cosmetics when hosted on http/https (Vercel / Flask), not file://
+        if (location.protocol === "file:") {
+            elCloudStatus.textContent = "Local file mode";
+            elCloudStatus.style.color = "var(--muted)";
+            return;
+        }
+
+        const seq = ++activeFetchSeq;
+        elCloudStatus.textContent = "⏳ Loading from Cloud...";
+        elCloudStatus.style.color = "#38bdf8";
+
+        try {
+            const resp = await fetch(`/api/cosmetics?ign=${encodeURIComponent(cleanIgn)}`, {
+                headers: { "Accept": "application/json" }
+            });
+            if (seq !== activeFetchSeq) return;
+
+            if (!resp.ok) {
+                elCloudStatus.textContent = "⚠ Cloud API unavailable";
+                elCloudStatus.style.color = "#f59e0b";
+                if (showNotification) showToast("Cloud API error (check Vercel FLASK_API_URL)");
+                return;
+            }
+
+            const data = await resp.json();
+            if (seq !== activeFetchSeq) return;
+
+            if (data && data.found && data.cosmetics) {
+                const c = data.cosmetics;
+                state.ign = c.ign || cleanIgn;
+                state.nameColor = String(c.nameColor || "");
+                state.shadowColor = String(c.shadowColor || "");
+                state.bold = Boolean(c.nameBold);
+                state.italic = Boolean(c.nameItalic);
+                state.hideRank = Boolean(c.hideRank);
+                state.badge = String(c.badgeText || "");
+                state.showHalo = Boolean(c.showHalo);
+                state.haloColor = signedArgbToHex(c.haloColor);
+                state.showWings = Boolean(c.showWings);
+                state.wingsScale = Math.max(0.4, Math.min(2.0, Number(c.wingsScale || 1.0)));
+                const sy = Number(c.sizeY ?? 1.0);
+                state.flipped = sy < 0;
+                state.scale = Math.max(0.3, Math.min(2.2, Math.abs(sy) || 1.0));
+
+                nameStudio.selectedIdx = 0;
+                shadowStudio.selectedIdx = 0;
+                syncAllUI();
+
+                elCloudStatus.textContent = "☁ Loaded from LiveVA Cloud";
+                elCloudStatus.style.color = "#4ade80";
+                if (showNotification) showToast(`Loaded ${state.ign}'s live cosmetics!`);
+            } else {
+                elCloudStatus.textContent = "No saved cosmetics for " + cleanIgn;
+                elCloudStatus.style.color = "var(--muted)";
+                if (showNotification) showToast(`No synced cosmetics found for ${cleanIgn}`);
+            }
+        } catch (_) {
+            if (seq !== activeFetchSeq) return;
+            elCloudStatus.textContent = "Offline / Local preview";
+            elCloudStatus.style.color = "var(--muted)";
+        }
+    }
+
+    let skinTimer = null;
+    document.getElementById("inp-ign").addEventListener("input", (e) => {
+        state.ign = e.target.value;
+        update3DDollAndCommands();
+        renderFrame();
+        clearTimeout(skinTimer);
+        skinTimer = setTimeout(() => {
+            const clean = encodeURIComponent(state.ign.trim() || "LiveBhai");
+            elSkin.src = `https://mc-heads.net/body/${clean}/128`;
+            elFace.src = `https://mc-heads.net/avatar/${clean}/32`;
+            loadPlayerCosmeticsFromCloud(state.ign, false);
+        }, 600);
+    });
+
+    document.getElementById("inp-ign").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            clearTimeout(skinTimer);
+            const clean = encodeURIComponent(state.ign.trim() || "LiveBhai");
+            elSkin.src = `https://mc-heads.net/body/${clean}/128`;
+            elFace.src = `https://mc-heads.net/avatar/${clean}/32`;
+            loadPlayerCosmeticsFromCloud(state.ign, true);
+        }
+    });
+
+    document.getElementById("btn-load-cloud").addEventListener("click", () => {
+        const clean = encodeURIComponent(state.ign.trim() || "LiveBhai");
+        elSkin.src = `https://mc-heads.net/body/${clean}/128`;
+        elFace.src = `https://mc-heads.net/avatar/${clean}/32`;
+        loadPlayerCosmeticsFromCloud(state.ign, true);
+    });
+
+    document.getElementById("sel-rank").addEventListener("change", (e) => { state.rank = e.target.value; renderFrame(); });
+    document.getElementById("inp-badge").addEventListener("input", (e) => { state.badge = e.target.value; update3DDollAndCommands(); renderFrame(); });
+    document.getElementById("inp-alias").addEventListener("input", (e) => { state.alias = e.target.value; update3DDollAndCommands(); renderFrame(); });
+
+    document.getElementById("inp-name-color").addEventListener("input", (e) => {
+        state.nameColor = e.target.value;
+        document.getElementById("tog-name-anim").classList.toggle("on", isAnimated(state.nameColor));
+        updatePresetActiveChips();
+        nameStudio.syncFromState(true);
+        update3DDollAndCommands();
+        renderFrame();
+    });
+
+    document.getElementById("inp-shadow-color").addEventListener("input", (e) => {
+        state.shadowColor = e.target.value;
+        document.getElementById("tog-shadow-anim").classList.toggle("on", isAnimated(state.shadowColor));
+        updatePresetActiveChips();
+        shadowStudio.syncFromState(true);
+        update3DDollAndCommands();
+        renderFrame();
+    });
+
+    document.getElementById("tog-bold").onclick = () => { state.bold = !state.bold; syncAllUI(); };
+    document.getElementById("tog-italic").onclick = () => { state.italic = !state.italic; syncAllUI(); };
+    document.getElementById("tog-hiderank").onclick = () => { state.hideRank = !state.hideRank; syncAllUI(); };
+
+    document.getElementById("tog-name-anim").onclick = () => {
+        const anim = !isAnimated(state.nameColor);
+        const base = stripAnim(state.nameColor);
+        state.nameColor = !anim ? base : (!base || base === "off" ? "anim:rainbow" : `anim:${base}`);
+        syncAllUI();
+    };
+
+    document.getElementById("tog-shadow-anim").onclick = () => {
+        const anim = !isAnimated(state.shadowColor);
+        if (!anim) {
+            state.shadowColor = isNoShadow(state.shadowColor) ? "none" : (isAutoShadow(state.shadowColor) ? "" : stripAnim(state.shadowColor));
+        } else {
+            const base = stripAnim(state.shadowColor);
+            state.shadowColor = (isNoShadow(state.shadowColor) || isAutoShadow(state.shadowColor)) ? "anim:rainbow" : `anim:${base}`;
+        }
+        syncAllUI();
+    };
+
+    document.getElementById("tog-halo").onclick = () => { state.showHalo = !state.showHalo; syncAllUI(); };
+    document.getElementById("tog-wings").onclick = () => { state.showWings = !state.showWings; syncAllUI(); };
+    document.getElementById("tog-flip").onclick = () => { state.flipped = !state.flipped; syncAllUI(); };
+
+    document.getElementById("rng-scale").addEventListener("input", (e) => {
+        state.scale = parseFloat(e.target.value);
+        document.getElementById("lbl-scale").textContent = state.scale.toFixed(2) + "x";
+        update3DDollAndCommands();
+    });
+    document.getElementById("rng-wings").addEventListener("input", (e) => {
+        state.wingsScale = parseFloat(e.target.value);
+        state.showWings = true;
+        document.getElementById("lbl-wings").textContent = state.wingsScale.toFixed(2) + "x";
+        document.getElementById("tog-wings").classList.add("on");
+        update3DDollAndCommands();
+    });
+    document.getElementById("inp-halo-hex").addEventListener("input", (e) => {
+        const v = e.target.value.trim();
+        if (/^#?[0-9a-fA-F]{6}$/.test(v)) {
+            state.haloColor = (v.startsWith("#") ? v : "#" + v).toUpperCase();
+            state.showHalo = true;
+            document.getElementById("halo-swatch").style.background = state.haloColor;
+            document.getElementById("lbl-halo-hex").textContent = state.haloColor;
+            update3DDollAndCommands();
+        }
+    });
+
+    document.getElementById("btn-font-mode").onclick = () => {
+        state.pixelFont = !state.pixelFont;
+        syncAllUI();
+    };
+
+    document.getElementById("btn-reset").onclick = () => {
+        Object.assign(state, {
+            badge: "", alias: "", bold: false, italic: false, hideRank: false,
+            nameColor: "", shadowColor: "", showHalo: false, haloColor: "#00E5FF",
+            showWings: false, wingsScale: 1.0, scale: 1.0, flipped: false
+        });
+        syncAllUI();
+        showToast("Reset to default!");
+    };
+
+    document.getElementById("btn-copy-all").onclick = () => {
+        const all = Array.from(elCmdList.querySelectorAll("[data-copy]"))
+            .map((b) => b.getAttribute("data-copy"))
+            .join("\n");
+        copyText(all, "Copied all /va commands!");
+    };
+
+    document.getElementById("btn-copy-json").onclick = () => {
+        const haloInt = (0xFF000000 | parseInt(state.haloColor.replace("#", ""), 16)) >> 0;
+        const json = JSON.stringify({
+            ign: state.ign.trim() || "LiveBhai",
+            sizeX: state.scale,
+            sizeY: state.flipped ? -state.scale : state.scale,
+            sizeZ: state.scale,
+            showHalo: state.showHalo,
+            haloColor: haloInt,
+            showWings: state.showWings,
+            wingsScale: state.wingsScale,
+            badgeText: state.badge,
+            nameColor: state.nameColor.trim(),
+            shadowColor: state.shadowColor.trim(),
+            customName: state.alias.trim(),
+            nameBold: state.bold,
+            nameItalic: state.italic,
+            hideRank: state.hideRank,
+            updatedAt: Date.now()
+        }, null, 2);
+        copyText(json, "Copied liveva_cosmetics.json!");
+    };
+
+    document.getElementById("btn-share").onclick = () => {
+        const p = new URLSearchParams({
+            ign: state.ign,
+            color: state.nameColor,
+            shadow: state.shadowColor,
+            bold: state.bold ? "1" : "0",
+            italic: state.italic ? "1" : "0",
+            nr: state.hideRank ? "1" : "0",
+            badge: state.badge,
+            halo: state.showHalo ? state.haloColor : ""
+        });
+        const url = `${location.origin}${location.pathname}?${p.toString()}`;
+        history.replaceState(null, "", `?${p.toString()}`);
+        copyText(url, "Copied shareable preview link!");
+    };
+
+    const q = new URLSearchParams(location.search);
+    if (q.has("ign")) state.ign = q.get("ign") || "LiveBhai";
+    if (q.has("color")) state.nameColor = q.get("color") || "";
+    if (q.has("shadow")) state.shadowColor = q.get("shadow") || "";
+    if (q.has("bold")) state.bold = q.get("bold") === "1";
+    if (q.has("italic")) state.italic = q.get("italic") === "1";
+    if (q.has("nr")) state.hideRank = q.get("nr") === "1";
+    if (q.has("badge")) state.badge = q.get("badge") || "";
+    if (q.get("halo")) { state.showHalo = true; state.haloColor = q.get("halo"); }
+
+    const cleanIgn = encodeURIComponent(state.ign.trim() || "LiveBhai");
+    elSkin.src = `https://mc-heads.net/body/${cleanIgn}/128`;
+    elFace.src = `https://mc-heads.net/avatar/${cleanIgn}/32`;
+
+    syncAllUI();
+    // Auto-fetch initial player's live cosmetics from Cloud if no explicit color/shadow query params were passed
+    if (!q.has("color") && !q.has("shadow")) {
+        loadPlayerCosmeticsFromCloud(state.ign, false);
+    }
+    setInterval(renderFrame, 40);
+})();
+</script>
+</body>
+</html>
