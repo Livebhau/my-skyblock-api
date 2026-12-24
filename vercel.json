@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/preview",
+      "destination": "/preview.html"
+    },
+    {
+      "source": "/api/proxy/:path*",
+      "destination": "https://api.liveva.me/:path*"
+    },
+    {
+      "source": "/api/mojang/:path*",
+      "destination": "https://api.mojang.com/:path*"
+    }
+  ]
+}
